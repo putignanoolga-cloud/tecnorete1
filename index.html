@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0d1e45" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Tecnorete – Ci siamo spostati!</title>
+
+  <!-- Mapbox GL JS -->
+  <script src="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.js"></script>
+  <link href="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.css" rel="stylesheet" />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ─── RESET & BASE ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --navy:   #0d1e45;
+      --navy2:  #162a5e;
+      --orange: #ff6b1a;
+      --orange2:#e85c0d;
+      --white:  #ffffff;
+      --gray1:  #f4f6fb;
+      --gray2:  #e2e6f0;
+      --gray3:  #8a96b0;
+      --text:   #1a2540;
+      --radius: 20px;
+      --shadow: 0 8px 40px rgba(13,30,69,.18);
+      --shadow-sm: 0 4px 20px rgba(13,30,69,.10);
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--gray1);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    /* ─── SPLASH SCREEN ────────────────────────────────────────── */
+    #splash {
+      position: fixed; inset: 0; z-index: 100;
+      background: linear-gradient(160deg, var(--navy) 0%, var(--navy2) 100%);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 40px 28px;
+      transition: opacity .5s ease, transform .5s ease;
+    }
+    #splash.hide { opacity: 0; transform: scale(1.04); pointer-events: none; }
+
+    .splash-logo {
+      width: 96px; height: 96px; border-radius: 24px;
+      background: var(--white);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 28px;
+      box-shadow: 0 0 0 6px rgba(255,255,255,.12), var(--shadow);
+      overflow: hidden;
+    }
+    .splash-logo img { width: 72px; height: 72px; object-fit: contain; }
+
+    .splash-brand {
+      font-size: 28px; font-weight: 800; color: var(--white);
+      letter-spacing: -.5px; margin-bottom: 6px;
+    }
+
+    .splash-tagline {
+      font-size: 13px; font-weight: 400; color: rgba(255,255,255,.55);
+      text-transform: uppercase; letter-spacing: 2px; margin-bottom: 48px;
+    }
+
+    .move-badge {
+      background: var(--orange);
+      color: var(--white);
+      font-size: 11px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 1.5px;
+      padding: 6px 16px; border-radius: 100px;
+      margin-bottom: 20px;
+    }
+
+    .splash-headline {
+      font-size: 34px; font-weight: 900; color: var(--white);
+      text-align: center; line-height: 1.15;
+      letter-spacing: -.8px; margin-bottom: 16px;
+    }
+
+    .splash-sub {
+      font-size: 15px; font-weight: 400; color: rgba(255,255,255,.65);
+      text-align: center; line-height: 1.6; max-width: 300px;
+      margin-bottom: 52px;
+    }
+
+    .splash-addresses {
+      width: 100%; max-width: 360px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 36px;
+    }
+
+    .addr-row {
+      display: flex; align-items: flex-start; gap: 12px;
+    }
+    .addr-icon {
+      width: 32px; height: 32px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-top: 2px;
+      font-size: 15px;
+    }
+    .addr-icon.old { background: rgba(255,255,255,.10); }
+    .addr-icon.new { background: var(--orange); }
+
+    .addr-label { font-size: 10px; font-weight: 600; color: rgba(255,255,255,.4); text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 3px; }
+    .addr-text  { font-size: 14px; font-weight: 600; color: var(--white); line-height: 1.4; }
+    .addr-city  { font-size: 12px; font-weight: 400; color: rgba(255,255,255,.5); margin-top: 1px; }
+
+    .addr-divider {
+      display: flex; align-items: center; gap: 8px;
+      margin: 14px 0; padding-left: 44px;
+    }
+    .addr-divider-line { flex: 1; height: 1px; background: rgba(255,255,255,.1); }
+    .addr-divider-icon { font-size: 14px; color: var(--orange); }
+
+    .btn-primary {
+      width: 100%; max-width: 360px;
+      padding: 18px 24px;
+      background: linear-gradient(135deg, var(--orange), var(--orange2));
+      color: var(--white);
+      border: none; border-radius: 16px;
+      font-family: inherit; font-size: 17px; font-weight: 700;
+      cursor: pointer; outline: none;
+      box-shadow: 0 8px 30px rgba(255,107,26,.45);
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      transition: transform .15s ease, box-shadow .15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn-primary:active { transform: scale(.97); box-shadow: 0 4px 16px rgba(255,107,26,.35); }
+
+    .btn-icon { font-size: 20px; }
+
+    /* ─── LOADING OVERLAY ──────────────────────────────────────── */
+    #loading {
+      position: fixed; inset: 0; z-index: 90;
+      background: linear-gradient(160deg, var(--navy) 0%, var(--navy2) 100%);
+      display: none; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 24px; padding: 40px;
+    }
+    #loading.active { display: flex; }
+
+    .spinner {
+      width: 56px; height: 56px;
+      border: 4px solid rgba(255,255,255,.15);
+      border-top-color: var(--orange);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-text {
+      font-size: 17px; font-weight: 600; color: var(--white);
+      text-align: center;
+    }
+    .loading-sub {
+      font-size: 13px; font-weight: 400; color: rgba(255,255,255,.5);
+      text-align: center; margin-top: -12px;
+    }
+
+    /* ─── MAP CONTAINER ────────────────────────────────────────── */
+    #app {
+      position: fixed; inset: 0; z-index: 10;
+      display: none; flex-direction: column;
+    }
+    #app.active { display: flex; }
+
+    #map {
+      flex: 1;
+      width: 100%;
+      position: relative;
+    }
+
+    /* ─── TOP BAR ──────────────────────────────────────────────── */
+    .top-bar {
+      position: absolute; top: 0; left: 0; right: 0;
+      z-index: 20;
+      padding: env(safe-area-inset-top, 12px) 16px 0;
+    }
+
+    .top-bar-inner {
+      background: var(--navy);
+      border-radius: 0 0 20px 20px;
+      padding: 14px 18px;
+      display: flex; align-items: center; gap: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .top-logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: var(--white);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; overflow: hidden;
+    }
+    .top-logo img { width: 26px; height: 26px; object-fit: contain; }
+
+    .top-info { flex: 1; min-width: 0; }
+    .top-brand { font-size: 15px; font-weight: 700; color: var(--white); }
+    .top-dest {
+      font-size: 12px; font-weight: 400; color: rgba(255,255,255,.55);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .top-badge {
+      background: var(--orange);
+      color: var(--white);
+      font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .8px; padding: 4px 10px; border-radius: 8px;
+      flex-shrink: 0;
+    }
+
+    /* ─── BOTTOM SHEET ─────────────────────────────────────────── */
+    .bottom-sheet {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      z-index: 20;
+      padding: 0 16px calc(env(safe-area-inset-bottom, 16px) + 16px);
+    }
+
+    .route-card {
+      background: var(--white);
+      border-radius: 20px 20px 0 0;
+      padding: 20px 20px 0;
+      box-shadow: 0 -8px 40px rgba(13,30,69,.15);
+    }
+
+    .route-handle {
+      width: 40px; height: 4px; border-radius: 2px;
+      background: var(--gray2); margin: 0 auto 16px;
+    }
+
+    .route-stats {
+      display: flex; gap: 12px; margin-bottom: 16px;
+    }
+
+    .stat-box {
+      flex: 1; background: var(--gray1);
+      border-radius: 14px; padding: 14px 12px;
+      text-align: center;
+    }
+    .stat-value { font-size: 22px; font-weight: 800; color: var(--navy); line-height: 1; }
+    .stat-unit  { font-size: 11px; font-weight: 600; color: var(--navy); }
+    .stat-label { font-size: 11px; font-weight: 400; color: var(--gray3); margin-top: 4px; }
+
+    .dest-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 0;
+      border-top: 1px solid var(--gray2);
+      margin-bottom: 14px;
+    }
+    .dest-pin {
+      width: 38px; height: 38px; border-radius: 12px;
+      background: var(--orange); flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .dest-info { flex: 1; min-width: 0; }
+    .dest-label { font-size: 11px; font-weight: 600; color: var(--gray3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 3px; }
+    .dest-name  { font-size: 15px; font-weight: 700; color: var(--text); }
+    .dest-addr  { font-size: 13px; font-weight: 400; color: var(--gray3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .btn-nav {
+      width: 100%;
+      padding: 18px 24px;
+      background: linear-gradient(135deg, var(--orange), var(--orange2));
+      color: var(--white);
+      border: none; border-radius: 16px;
+      font-family: inherit; font-size: 17px; font-weight: 700;
+      cursor: pointer; outline: none;
+      box-shadow: 0 8px 30px rgba(255,107,26,.40);
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      transition: transform .15s ease, box-shadow .15s ease;
+      -webkit-tap-highlight-color: transparent;
+      margin-bottom: 16px;
+    }
+    .btn-nav:active { transform: scale(.97); }
+
+    /* ─── ERROR SCREEN ─────────────────────────────────────────── */
+    #error-screen {
+      position: fixed; inset: 0; z-index: 95;
+      background: linear-gradient(160deg, var(--navy) 0%, var(--navy2) 100%);
+      display: none; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 40px 28px; text-align: center; gap: 16px;
+    }
+    #error-screen.active { display: flex; }
+
+    .error-icon { font-size: 56px; margin-bottom: 8px; }
+    .error-title { font-size: 22px; font-weight: 800; color: var(--white); }
+    .error-msg { font-size: 14px; color: rgba(255,255,255,.6); line-height: 1.6; max-width: 300px; }
+
+    .btn-maps {
+      margin-top: 8px;
+      padding: 16px 28px;
+      background: var(--orange);
+      color: var(--white); border: none; border-radius: 14px;
+      font-family: inherit; font-size: 16px; font-weight: 700;
+      cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 8px;
+      box-shadow: 0 6px 24px rgba(255,107,26,.4);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ─── MAPBOX OVERRIDES ─────────────────────────────────────── */
+    .mapboxgl-ctrl-logo,
+    .mapboxgl-ctrl-attrib { display: none !important; }
+
+    .mapboxgl-ctrl-group {
+      background: var(--white) !important;
+      border-radius: 14px !important;
+      box-shadow: var(--shadow-sm) !important;
+      overflow: hidden;
+    }
+
+    /* ─── PULSE MARKER ─────────────────────────────────────────── */
+    .pulse-marker {
+      width: 22px; height: 22px;
+      background: #2d7ff9;
+      border-radius: 50%;
+      border: 3px solid var(--white);
+      box-shadow: 0 0 0 0 rgba(45,127,249,.6);
+      animation: pulse-ring 2s ease-out infinite;
+      position: relative;
+    }
+    @keyframes pulse-ring {
+      0%   { box-shadow: 0 0 0 0 rgba(45,127,249,.55); }
+      70%  { box-shadow: 0 0 0 14px rgba(45,127,249,0); }
+      100% { box-shadow: 0 0 0 0 rgba(45,127,249,0); }
+    }
+
+    /* ─── DESTINATION MARKER ───────────────────────────────────── */
+    .dest-marker {
+      width: 42px; height: 52px;
+      position: relative; cursor: default;
+    }
+    .dest-marker-body {
+      width: 42px; height: 42px;
+      background: var(--orange);
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      box-shadow: 0 4px 20px rgba(255,107,26,.5);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .dest-marker-body::after {
+      content: '🏪';
+      font-size: 18px;
+      transform: rotate(45deg);
+      display: block;
+      line-height: 1;
+    }
+    .dest-marker-tail {
+      width: 2px; height: 10px;
+      background: var(--orange);
+      margin: 0 auto;
+      border-radius: 0 0 2px 2px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ───── SPLASH ──────────────────────────────────────────────── -->
+  <div id="splash">
+    <div class="splash-logo">
+      <img src="logo.png" alt="Tecnorete" onerror="this.outerHTML='<svg width=\'56\' height=\'56\' viewBox=\'0 0 56 56\'><circle cx=\'28\' cy=\'28\' r=\'28\' fill=\'#0d1e45\'/><polygon points=\'8,36 28,16 48,36\' fill=\'#ff6b1a\'/></svg>'" />
+    </div>
+    <div class="splash-brand">Tecnorete</div>
+    <div class="splash-tagline">San Michele Extra · Verona</div>
+
+    <div class="move-badge">📣 Ci siamo spostati!</div>
+
+    <h1 class="splash-headline">Troviamo il<br />nuovo negozio</h1>
+    <p class="splash-sub">
+      Apriremo Google Maps e ti guideremo direttamente alla nostra nuova sede.
+    </p>
+
+    <div class="splash-addresses">
+      <div class="addr-row">
+        <div class="addr-icon old">📍</div>
+        <div>
+          <div class="addr-label">Vecchia sede</div>
+          <div class="addr-text" id="old-addr-text">Via Invia in Italia, 270</div>
+          <div class="addr-city">San Michele Extra, Verona 37132</div>
+        </div>
+      </div>
+
+      <div class="addr-divider">
+        <div class="addr-divider-line"></div>
+        <div class="addr-divider-icon">↓</div>
+        <div class="addr-divider-line"></div>
+      </div>
+
+      <div class="addr-row">
+        <div class="addr-icon new">🏪</div>
+        <div>
+          <div class="addr-label">Nuova sede</div>
+          <div class="addr-text" id="new-addr-text">Piazza Madonna di Campagna, 15B</div>
+          <div class="addr-city">San Michele Extra, Verona 37132</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="startNavigation()">
+      <span class="btn-icon">🧭</span>
+      Portami al nuovo negozio
+    </button>
+  </div>
+
+  <!-- ───── LOADING ─────────────────────────────────────────────── -->
+  <div id="loading">
+    <div class="spinner"></div>
+    <div class="loading-text" id="loading-text">Rilevamento posizione…</div>
+    <div class="loading-sub" id="loading-sub">Consenti l'accesso alla posizione GPS</div>
+  </div>
+
+  <!-- ───── MAP APP ─────────────────────────────────────────────── -->
+  <div id="app">
+    <div id="map"></div>
+
+    <!-- top bar -->
+    <div class="top-bar">
+      <div class="top-bar-inner">
+        <div class="top-logo">
+          <img src="logo.png" alt="Tecnorete"
+            onerror="this.outerHTML='<svg width=\'26\' height=\'26\' viewBox=\'0 0 56 56\'><circle cx=\'28\' cy=\'28\' r=\'28\' fill=\'#0d1e45\'/><polygon points=\'8,36 28,16 48,36\' fill=\'#ff6b1a\'/></svg>'" />
+        </div>
+        <div class="top-info">
+          <div class="top-brand">Tecnorete</div>
+          <div class="top-dest">Piazza Madonna di Campagna, 15B</div>
+        </div>
+        <div class="top-badge">Nuova sede</div>
+      </div>
+    </div>
+
+    <!-- bottom sheet -->
+    <div class="bottom-sheet">
+      <div class="route-card">
+        <div class="route-handle"></div>
+
+        <div class="route-stats">
+          <div class="stat-box">
+            <div>
+              <span class="stat-value" id="stat-dist">–</span>
+              <span class="stat-unit" id="stat-dist-unit"> km</span>
+            </div>
+            <div class="stat-label">Distanza</div>
+          </div>
+          <div class="stat-box">
+            <div>
+              <span class="stat-value" id="stat-time">–</span>
+              <span class="stat-unit" id="stat-time-unit"> min</span>
+            </div>
+            <div class="stat-label">Tempo stimato</div>
+          </div>
+          <div class="stat-box">
+            <div>
+              <span class="stat-value">🚗</span>
+            </div>
+            <div class="stat-label">In auto</div>
+          </div>
+        </div>
+
+        <div class="dest-row">
+          <div class="dest-pin">🏪</div>
+          <div class="dest-info">
+            <div class="dest-label">Destinazione</div>
+            <div class="dest-name">Tecnorete – Nuova Sede</div>
+            <div class="dest-addr">Piazza Madonna di Campagna, 15B · Verona</div>
+          </div>
+        </div>
+
+        <button class="btn-nav" onclick="openGoogleMaps()">
+          <span>🧭</span>
+          Portami al nuovo negozio
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───── ERROR SCREEN ────────────────────────────────────────── -->
+  <div id="error-screen">
+    <div class="error-icon">📍</div>
+    <div class="error-title">Posizione non disponibile</div>
+    <div class="error-msg" id="error-msg">
+      Non è stato possibile rilevare la tua posizione. Puoi comunque aprire Google Maps per trovare la nuova sede.
+    </div>
+    <a class="btn-maps" href="#" id="fallback-maps-btn">
+      <span>🗺️</span> Apri Google Maps
+    </a>
+    <button class="btn-maps" style="margin-top:12px;background:rgba(255,255,255,.12);" onclick="showSplash()">
+      ← Torna indietro
+    </button>
+  </div>
+
+  <script>
+    /* ──────────────────────────────────────────────────────────────
+     *  CONFIGURATION — modifica questi valori per personalizzare
+     * ────────────────────────────────────────────────────────────── */
+    const CONFIG = {
+      /* ⚠️  Inserisci qui il tuo token Mapbox (gratuito su https://account.mapbox.com) */
+      mapboxToken: 'INSERISCI_IL_TUO_TOKEN_MAPBOX_QUI',
+
+      destination: {
+        lng: 11.0232,   // ← verifica su Google Maps
+        lat: 45.4094,   // ← verifica su Google Maps
+        name: 'Tecnorete – Nuova Sede',
+        address: 'Piazza Madonna di Campagna, 15B',
+        city: 'San Michele Extra, Verona 37132'
+      },
+
+      oldAddress: {
+        street: 'Via Invia in Italia, 270',
+        city:   'San Michele Extra, Verona 37132'
+      },
+
+      /* 'driving' | 'walking' | 'cycling' */
+      travelMode: 'driving'
+    };
+    /* ────────────────────────────────────────────────────────────── */
+
+    let map, userCoords, routeLoaded = false;
+
+    /* Update Google Maps fallback button */
+    document.getElementById('fallback-maps-btn').href = googleMapsUrl(null);
+
+    function googleMapsUrl(origin) {
+      const dest = `${CONFIG.destination.lat},${CONFIG.destination.lng}`;
+      const mode = CONFIG.travelMode === 'driving' ? 'driving' : CONFIG.travelMode;
+      if (origin) {
+        return `https://www.google.com/maps/dir/?api=1&origin=${origin.lat},${origin.lng}&destination=${dest}&travelmode=${mode}`;
+      }
+      return `https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=${mode}`;
+    }
+
+    function showSplash() {
+      document.getElementById('error-screen').classList.remove('active');
+      document.getElementById('splash').classList.remove('hide');
+    }
+
+    function showError(msg) {
+      hide('loading');
+      hide('app');
+      document.getElementById('error-msg').textContent = msg;
+      document.getElementById('error-screen').classList.add('active');
+    }
+
+    function hide(id) {
+      const el = document.getElementById(id);
+      if (id === 'loading') el.classList.remove('active');
+      else if (id === 'app') el.classList.remove('active');
+    }
+
+    function setLoading(text, sub) {
+      document.getElementById('loading-text').textContent = text;
+      document.getElementById('loading-sub').textContent  = sub || '';
+      document.getElementById('loading').classList.add('active');
+    }
+
+    /* ── ENTRY POINT ──────────────────────────────────────────────── */
+    function startNavigation() {
+      document.getElementById('splash').classList.add('hide');
+      setLoading('Rilevamento posizione…', 'Consenti l\'accesso al GPS');
+
+      if (!navigator.geolocation) {
+        showError('Il tuo browser non supporta la geolocalizzazione. Apri Google Maps per le indicazioni.');
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        onLocationSuccess,
+        onLocationError,
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+      );
+    }
+
+    function onLocationSuccess(pos) {
+      userCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      setLoading('Calcolo percorso…', 'Un momento…');
+
+      /* init map, then fetch route */
+      initMap(userCoords);
+    }
+
+    function onLocationError(err) {
+      const msgs = {
+        1: 'Hai negato l\'accesso alla posizione. Apri comunque Google Maps cliccando il pulsante.',
+        2: 'Impossibile rilevare la posizione. Controlla GPS e connessione.',
+        3: 'Timeout: GPS troppo lento. Riprova in un luogo aperto.'
+      };
+      showError(msgs[err.code] || 'Errore sconosciuto. Apri Google Maps per le indicazioni.');
+    }
+
+    /* ── MAP INIT ─────────────────────────────────────────────────── */
+    function initMap(origin) {
+      mapboxgl.accessToken = CONFIG.mapboxToken;
+
+      map = new mapboxgl.Map({
+        container: 'map',
+        style: 'mapbox://styles/mapbox/streets-v12',
+        center: [origin.lng, origin.lat],
+        zoom: 13,
+        attributionControl: false,
+        logoPosition: 'bottom-left'
+      });
+
+      map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'top-right');
+
+      map.on('load', () => {
+        addUserMarker(origin);
+        addDestMarker();
+        fetchRoute(origin);
+      });
+    }
+
+    function addUserMarker(coords) {
+      const el = document.createElement('div');
+      el.className = 'pulse-marker';
+      new mapboxgl.Marker({ element: el }).setLngLat([coords.lng, coords.lat]).addTo(map);
+    }
+
+    function addDestMarker() {
+      const el = document.createElement('div');
+      el.className = 'dest-marker';
+      el.innerHTML = '<div class="dest-marker-body"></div><div class="dest-marker-tail"></div>';
+      new mapboxgl.Marker({ element: el, anchor: 'bottom' })
+        .setLngLat([CONFIG.destination.lng, CONFIG.destination.lat])
+        .addTo(map);
+    }
+
+    /* ── ROUTE VIA MAPBOX DIRECTIONS ──────────────────────────────── */
+    async function fetchRoute(origin) {
+      const url =
+        `https://api.mapbox.com/directions/v5/mapbox/${CONFIG.travelMode}/` +
+        `${origin.lng},${origin.lat};${CONFIG.destination.lng},${CONFIG.destination.lat}` +
+        `?geometries=geojson&overview=full&steps=false` +
+        `&access_token=${CONFIG.mapboxToken}`;
+
+      try {
+        const res  = await fetch(url);
+        const data = await res.json();
+
+        if (!data.routes || !data.routes.length) throw new Error('No routes');
+
+        const route    = data.routes[0];
+        const dist_km  = (route.distance / 1000).toFixed(1);
+        const time_min = Math.round(route.duration / 60);
+
+        document.getElementById('stat-dist').textContent      = dist_km;
+        document.getElementById('stat-dist-unit').textContent = ' km';
+        document.getElementById('stat-time').textContent      = time_min;
+        document.getElementById('stat-time-unit').textContent = ' min';
+
+        drawRoute(route.geometry);
+        fitMapToRoute(origin);
+
+      } catch (e) {
+        /* route failed – still show map with markers */
+        document.getElementById('stat-dist').textContent = '–';
+        document.getElementById('stat-time').textContent = '–';
+        fitMapToRoute(origin);
+      }
+    }
+
+    function drawRoute(geometry) {
+      map.addSource('route', { type: 'geojson', data: { type: 'Feature', geometry } });
+
+      /* Casing (white outline) */
+      map.addLayer({
+        id: 'route-casing',
+        type: 'line',
+        source: 'route',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#ffffff', 'line-width': 9, 'line-opacity': .9 }
+      });
+
+      /* Route line */
+      map.addLayer({
+        id: 'route-line',
+        type: 'line',
+        source: 'route',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': CONFIG.travelMode === 'walking' ? '#0d1e45' : '#ff6b1a',
+          'line-width': 5,
+          'line-opacity': 1
+        }
+      });
+
+      routeLoaded = true;
+    }
+
+    function fitMapToRoute(origin) {
+      const bounds = new mapboxgl.LngLatBounds();
+      bounds.extend([origin.lng, origin.lat]);
+      bounds.extend([CONFIG.destination.lng, CONFIG.destination.lat]);
+
+      map.fitBounds(bounds, {
+        padding: { top: 120, bottom: 280, left: 40, right: 40 },
+        duration: 1200,
+        easing: t => t < .5 ? 2 * t * t : -1 + (4 - 2 * t) * t
+      });
+
+      /* Show app after map is ready */
+      setTimeout(showApp, 400);
+    }
+
+    function showApp() {
+      document.getElementById('loading').classList.remove('active');
+      document.getElementById('app').classList.add('active');
+    }
+
+    /* ── OPEN GOOGLE MAPS ──────────────────────────────────────────── */
+    function openGoogleMaps() {
+      window.open(googleMapsUrl(userCoords), '_blank');
+    }
+  </script>
+</body>
+</html>
